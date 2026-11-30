@@ -10,8 +10,9 @@ GatewayState에 결과를 기록한다. 공격이 멎으면 자동 복구도 트
 공격을 1초 이내에 탐지해야 함 — 집계 주기/판단 로직을 짤 때 이 기준을 염두에 둘 것.
 
 [주의]
-state.is_protected()가 False(무방비 모드)면 애초에 탐지 로직 자체를 돌리지 않는다
-(무방비 상태를 "탐지는 못하지만 증상은 있는" 상태로 연출하기 위함).
+탐지(monitor_traffic)는 보호 여부와 상관없이 항상 수행된다 — 무방비 상태에서도
+"탐지는 되지만 차단은 안 됨"을 보여주기 위함. 실제 차단(blocker.block)만
+state.is_protected()가 True일 때만 수행된다.
 
 [호출 관계]
 - monitor_traffic() → (내부적으로 패킷 수신, requestCounts 집계)
@@ -44,6 +45,7 @@ class AttackDetector:
         return self.packet_count.get(ip,0) >= self.threshold # 패킷 세는 카운터에 ip를 넣고 임계값을 넘는지 확인 
         
     def monitor_traffic(self): # 1초 내에 한 ip로부터 얼마나 많은 패킷이 들어오는지 트래픽 감시
+        self.packet_count = {}  # 매 1초 윈도우마다 새로 세기 위해 리셋 (안 하면 공격 안 걸린 IP가 평생 누적됨)
         now = time.time()
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.bind(('0.0.0.0',9999))

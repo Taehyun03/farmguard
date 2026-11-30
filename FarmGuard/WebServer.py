@@ -10,11 +10,11 @@ WebServer — HTTP 서버로 대시보드 화면과 API를 제공하는 담당 (
 - GET  /              → 대시보드 HTML 페이지 그대로 응답
 - GET  /api/status    → state.snapshot() 결과를 JSON으로 응답
 - GET  /api/history   → storage.recent_history(100) 결과를 JSON으로 응답
-- POST /api/toggle    → state.toggle_protection() 호출 후, 바뀐 상태를 JSON으로 응답
+- POST /api/toggle    → state.setProtection() 호출 후, 바뀐 상태를 JSON으로 응답
 
 [호출 관계]
 - handle_status_request()  → state.snapshot()
-- handle_toggle_request()  → state.toggle_protection()
+- handle_toggle_request()  → state.setProtection()
 - handle_history_request() → storage.recent_history()
 
 [필요한 메소드]
@@ -58,8 +58,11 @@ class WebServer:
 
             def do_GET(self):
                 if self.path == "/":
-                    with open("dashboard.html", "rb") as f:
-                        body = f.read()
+                    try:
+                        with open("dashboard.html", "rb") as f:
+                            body = f.read()
+                    except FileNotFoundError:
+                        body = "<html><body><h1>FarmGuard</h1><p>dashboard.html 준비 중...</p></body></html>".encode("utf-8")
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html")
                     self.end_headers()
