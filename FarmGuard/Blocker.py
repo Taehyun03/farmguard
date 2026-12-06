@@ -69,7 +69,17 @@ class Blocker:
         with self.lock:
             if ip in self.blocked:
                 return  # 이미 차단 중이면 규칙을 또 추가하지 않음 (중복 DROP 규칙 방지)
-            subprocess.run(["iptables", "-A", "INPUT", "-s", ip, "-j", "DROP"])
+            result = subprocess.run(
+                ["iptables", "-A", "INPUT", "-s", ip, "-j", "DROP"],
+                capture_output=True, text=True
+            )
+            if result.returncode != 0:
+                # root 권한 없이 실행되는 등으로 iptables가 실패하면, 여기서
+                # 멈춰야 한다. 예전 코드는 이 실패를 무시하고 "차단된 걸로"
+                # 내부 상태만 기록해서, 실제로는 하나도 안 막혔는데 시스템은
+                # 차단 중이라고 착각하는 버그가 있었다.
+                print(f"[Blocker] iptables 차단 실패 (ip={ip}): {result.stderr.strip()}")
+                return
             now = time.time()
             self.blocked[ip] = {"last_seen": now, "last_pkts": 0}
 
