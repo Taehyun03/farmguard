@@ -60,6 +60,7 @@
   }
   .status-banner.ok{background:linear-gradient(135deg,#16a34a,#15803d);}
   .status-banner.attack{background:linear-gradient(135deg,#ef4444,#b91c1c);animation:pulse 1.4s infinite;}
+  .status-banner.blocking{background:linear-gradient(135deg,#f59e0b,#b45309);}
   @keyframes pulse{
     0%{box-shadow:0 4px 14px rgba(220,38,38,0.25);}
     50%{box-shadow:0 4px 26px rgba(220,38,38,0.55);}
@@ -243,9 +244,10 @@
     const modeText = document.getElementById("modeText");
     const msgText = document.getElementById("msgText");
 
-    const isAttack = data.mode === "공격탐지";
-    banner.className = "status-banner " + (isAttack ? "attack" : "ok");
-    icon.textContent = isAttack ? "🚨" : "✅";
+    const isDanger = data.mode === "공격탐지";     // 탐지됐지만 아직 안 막힘 (위험)
+    const isBlocking = data.mode === "공격차단중";  // 공격 중이지만 이미 차단되어 영향 없음
+    banner.className = "status-banner " + (isDanger ? "attack" : (isBlocking ? "blocking" : "ok"));
+    icon.textContent = isDanger ? "🚨" : (isBlocking ? "🛡️" : "✅");
     modeText.textContent = data.mode + (data.attacker ? ` · 공격자 ${data.attacker}` : "");
     msgText.textContent = data.msg;
 

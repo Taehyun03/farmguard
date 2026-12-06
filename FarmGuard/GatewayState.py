@@ -39,13 +39,21 @@ class GatewayState:
             else: # 팜가드가 꺼져있을 시
                 self._msg = "팜가드가 동작 중이지 않습니다."
     
-    def markAttack(self, ip): # 공격 탐지 시
+    def markAttack(self, ip, blocked=False):
+        # 공격 탐지 시. blocked=True면 "탐지하자마자 이미 차단까지 끝난 상태"라는 뜻 —
+        # 보호 기능이 켜져있어서 공격이 시스템에 아무 영향을 못 주고 있는 상태.
+        # blocked=False면 보호 기능이 꺼져있어서 아직 막히지 않은 상태.
         with self._lock:
-            self._attacker = ip # 입력받은 ip 변수에 저장
-            self._mode = "공격탐지"
-            self._msg = f"{ip}에서 공격이 탐지되었습니다."
+            self._attacker = ip
             now = datetime.now().strftime("%H:%M:%S")
-            self._events = [{"ts":now,"kind":"DETECT","detail":self._msg}] + self._events
+            if blocked:
+                self._mode = "공격차단중"
+                self._msg = f"{ip}에서 공격이 들어오고 있지만 자동으로 차단되어 시스템은 영향을 받지 않고 있습니다."
+                self._events = [{"ts":now,"kind":"BLOCK","detail":self._msg}] + self._events
+            else:
+                self._mode = "공격탐지"
+                self._msg = f"{ip}에서 공격이 탐지되었습니다."
+                self._events = [{"ts":now,"kind":"DETECT","detail":self._msg}] + self._events
                 
     def setLatest(self,sample): # 아두이노 센서값 저장
         with self._lock:

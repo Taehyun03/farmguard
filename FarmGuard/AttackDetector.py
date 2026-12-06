@@ -66,10 +66,15 @@ class AttackDetector:
             flood_list = []
             for ip in self.packet_count:
                 if self.check_flooding(ip):
-                    self.state.markAttack(ip)
-                    self.storage.insert_event("DETECT", f"ip={ip}, count={self.packet_count[ip]}")
+                    blocked = False
                     if self.state.is_protected():
                         self.blocker.block(ip)   # 보호 켜져있을 때만 실제로 차단
+                        blocked = self.blocker.is_blocked(ip)
+                    # blocked=True면 "탐지됨과 동시에 이미 차단까지 끝난 상태"라는 걸
+                    # GatewayState에 알려줘서, 대시보드가 "위험(빨간색)"이 아니라
+                    # "방어 중(차단됨)"으로 구분해서 보여줄 수 있게 한다.
+                    self.state.markAttack(ip, blocked=blocked)
+                    self.storage.insert_event("DETECT", f"ip={ip}, count={self.packet_count[ip]}")
                     flood_list.append(ip)
             for ip in flood_list:
                 self.packet_count.pop(ip)
