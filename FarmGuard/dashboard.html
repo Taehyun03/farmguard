@@ -1,91 +1,298 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <title>FarmGuard 대시보드</title>
-    <style>
-        body { font-family: sans-serif; background: #f5f5f5; padding: 20px; }
-        .status-box { padding: 20px; border-radius: 10px; margin-bottom: 20px; color: white; }
-        .status-ok { background: #4CAF50; }
-        .status-attack { background: #e74c3c; }
-        .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .events { max-height: 200px; overflow-y: auto; font-size: 14px; }
-        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FarmGuard — 스마트팜 보안 게이트웨이</title>
+<style>
+  :root{
+    --green:#16a34a;
+    --green-dark:#15803d;
+    --red:#dc2626;
+    --red-dark:#b91c1c;
+    --bg:#f4f6f5;
+    --card:#ffffff;
+    --ink:#1f2937;
+    --sub:#6b7280;
+    --line:#e5e7eb;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    padding-bottom:40px;
+  }
+  header{
+    background:linear-gradient(135deg,#0f3d20,#166534);
+    color:#fff;
+    padding:22px 24px 26px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.12);
+  }
+  header .wrap{
+    max-width:880px;
+    margin:0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand .logo{font-size:28px;}
+  .brand h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-0.3px;}
+  .brand span{display:block;font-size:12px;opacity:0.75;font-weight:400;margin-top:2px;}
+  .clock{font-size:13px;opacity:0.85;font-variant-numeric:tabular-nums;}
+
+  .container{max-width:880px;margin:22px auto 0;padding:0 16px;}
+
+  .status-banner{
+    border-radius:16px;
+    padding:22px 24px;
+    margin-bottom:18px;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    transition:background 0.35s ease;
+    box-shadow:0 4px 14px rgba(0,0,0,0.08);
+  }
+  .status-banner.ok{background:linear-gradient(135deg,#16a34a,#15803d);}
+  .status-banner.attack{background:linear-gradient(135deg,#ef4444,#b91c1c);animation:pulse 1.4s infinite;}
+  @keyframes pulse{
+    0%{box-shadow:0 4px 14px rgba(220,38,38,0.25);}
+    50%{box-shadow:0 4px 26px rgba(220,38,38,0.55);}
+    100%{box-shadow:0 4px 14px rgba(220,38,38,0.25);}
+  }
+  .status-icon{font-size:36px;line-height:1;}
+  .status-text h2{margin:0 0 4px;font-size:19px;font-weight:700;}
+  .status-text p{margin:0;font-size:13.5px;opacity:0.92;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+  @media (max-width:640px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--card);
+    border-radius:14px;
+    padding:18px 20px;
+    box-shadow:0 1px 4px rgba(0,0,0,0.05);
+    border:1px solid var(--line);
+  }
+  .card h3{
+    margin:0 0 14px;
+    font-size:13.5px;
+    color:var(--sub);
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .sensor-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .sensor-item{
+    background:#f8faf9;
+    border-radius:10px;
+    padding:12px 14px;
+    text-align:center;
+  }
+  .sensor-item .ico{font-size:20px;}
+  .sensor-item .val{font-size:20px;font-weight:700;margin-top:4px;}
+  .sensor-item .label{font-size:11.5px;color:var(--sub);margin-top:2px;}
+  .sensor-warn{
+    text-align:center;
+    color:#b45309;
+    background:#fffbeb;
+    border:1px solid #fde68a;
+    border-radius:10px;
+    padding:14px;
+    font-size:13.5px;
+    font-weight:600;
+  }
+
+  .protect-row{display:flex;align-items:center;justify-content:space-between;}
+  .protect-state{font-size:14px;font-weight:700;}
+  .protect-state.on{color:var(--green-dark);}
+  .protect-state.off{color:var(--red-dark);}
+  .switch{
+    position:relative;
+    width:54px;height:30px;
+    border-radius:999px;
+    background:#d1d5db;
+    cursor:pointer;
+    transition:background 0.25s ease;
+    border:none;
+    flex:none;
+  }
+  .switch.on{background:var(--green);}
+  .switch::after{
+    content:"";
+    position:absolute;
+    top:3px;left:3px;
+    width:24px;height:24px;
+    background:#fff;
+    border-radius:50%;
+    box-shadow:0 1px 3px rgba(0,0,0,0.25);
+    transition:left 0.25s ease;
+  }
+  .switch.on::after{left:27px;}
+  .protect-sub{font-size:12px;color:var(--sub);margin-top:8px;}
+
+  .events-card{margin-bottom:0;}
+  .events{max-height:260px;overflow-y:auto;}
+  .event-row{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:9px 0;
+    border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .event-row:last-child{border-bottom:none;}
+  .event-badge{
+    flex:none;
+    font-size:11px;
+    font-weight:700;
+    padding:2px 8px;
+    border-radius:999px;
+    color:#fff;
+  }
+  .event-badge.DETECT{background:var(--red);}
+  .event-badge.RECOVER{background:var(--green);}
+  .event-badge.BLOCK{background:#d97706;}
+  .event-ts{color:var(--sub);font-variant-numeric:tabular-nums;font-size:12px;flex:none;}
+  .event-detail{color:var(--ink);}
+  .empty{color:var(--sub);font-size:13.5px;padding:10px 0;}
+</style>
 </head>
 <body>
-    <h1>🌱 FarmGuard 상태</h1>
 
-    <div id="statusBox" class="status-box status-ok">
-        <h2 id="modeText">불러오는 중...</h2>
-        <p id="msgText"></p>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">🛡️🌱</div>
+      <div>
+        <h1>FarmGuard</h1>
+        <span>스마트팜 게이트웨이 보안 모니터링</span>
+      </div>
+    </div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div id="statusBanner" class="status-banner ok">
+    <div class="status-icon" id="statusIcon">✅</div>
+    <div class="status-text">
+      <h2 id="modeText">불러오는 중...</h2>
+      <p id="msgText"></p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>🌡️ 센서 현황</h3>
+      <div id="sensorArea">
+        <div class="sensor-grid">
+          <div class="sensor-item"><div class="ico">🌡️</div><div class="val" id="temp">-</div><div class="label">온도 (°C)</div></div>
+          <div class="sensor-item"><div class="ico">💧</div><div class="val" id="humidity">-</div><div class="label">습도 (%)</div></div>
+          <div class="sensor-item"><div class="ico">🌱</div><div class="val" id="soil">-</div><div class="label">토양수분</div></div>
+          <div class="sensor-item"><div class="ico">☀️</div><div class="val" id="light">-</div><div class="label">조도</div></div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
-        <h3>센서값</h3>
-        <p id="sensorStatus"></p>
-        <p>온도: <span id="temp">-</span> °C</p>
-        <p>습도: <span id="humidity">-</span> %</p>
-        <p>토양수분: <span id="soil">-</span></p>
-        <p>조도: <span id="light">-</span></p>
+      <h3>🔐 보호 기능</h3>
+      <div class="protect-row">
+        <span class="protect-state off" id="protectLabel">OFF</span>
+        <button class="switch" id="protectSwitch" onclick="toggleProtection()"></button>
+      </div>
+      <div class="protect-sub">켜두면 공격 IP를 자동으로 차단하고, 공격이 멈추면 자동 복구합니다.</div>
     </div>
+  </div>
 
-    <div class="card">
-        <h3>보호 기능</h3>
-        <button onclick="toggleProtection()">ON/OFF 전환</button>
-    </div>
+  <div class="card events-card">
+    <h3>📋 최근 이벤트</h3>
+    <div id="events" class="events"><div class="empty">아직 기록된 이벤트가 없습니다.</div></div>
+  </div>
 
-    <div class="card">
-        <h3>최근 이벤트</h3>
-        <div id="events" class="events">없음</div>
-    </div>
+</div>
 
-    <script>
-        async function fetchStatus() {
-            const res = await fetch("/api/status");
-            const data = await res.json();
+<script>
+  function tickClock(){
+    document.getElementById("clock").textContent = new Date().toLocaleTimeString("ko-KR", {hour12:false});
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
 
-            const box = document.getElementById("statusBox");
-            const modeText = document.getElementById("modeText");
-            const msgText = document.getElementById("msgText");
+  async function fetchStatus() {
+    let data;
+    try {
+      const res = await fetch("/api/status");
+      data = await res.json();
+    } catch (e) {
+      return; // 네트워크 순간 끊김은 조용히 무시, 다음 폴링에서 재시도
+    }
 
-            if (data.mode === "공격탐지") {
-                box.className = "status-box status-attack";
-            } else {
-                box.className = "status-box status-ok";
-            }
-            modeText.textContent = data.mode + (data.attacker ? ` (${data.attacker})` : "");
-            msgText.textContent = data.msg;
+    const banner = document.getElementById("statusBanner");
+    const icon = document.getElementById("statusIcon");
+    const modeText = document.getElementById("modeText");
+    const msgText = document.getElementById("msgText");
 
-            const sensorStatus = document.getElementById("sensorStatus");
-            const latest = data.latest;
-            if (data.overloaded) {
-                sensorStatus.textContent = "⚠️ 센서 연결 안됨";
-            } else if (latest) {
-                sensorStatus.textContent = "";
-                document.getElementById("temp").textContent = latest.temperature;
-                document.getElementById("humidity").textContent = latest.humidity;
-                document.getElementById("soil").textContent = latest.soil_moisture;
-                document.getElementById("light").textContent = latest.light;
-            }
+    const isAttack = data.mode === "공격탐지";
+    banner.className = "status-banner " + (isAttack ? "attack" : "ok");
+    icon.textContent = isAttack ? "🚨" : "✅";
+    modeText.textContent = data.mode + (data.attacker ? ` · 공격자 ${data.attacker}` : "");
+    msgText.textContent = data.msg;
 
-            const eventsDiv = document.getElementById("events");
-            if (data.events && data.events.length > 0) {
-                eventsDiv.innerHTML = data.events
-                    .map(e => `<div>[${e.ts}] ${e.kind} - ${e.detail}</div>`)
-                    .join("");
-            } else {
-                eventsDiv.textContent = "없음";
-            }
-        }
+    // 보호 스위치
+    const sw = document.getElementById("protectSwitch");
+    const label = document.getElementById("protectLabel");
+    sw.className = "switch" + (data.protected ? " on" : "");
+    label.className = "protect-state " + (data.protected ? "on" : "off");
+    label.textContent = data.protected ? "ON" : "OFF";
 
-        async function toggleProtection() {
-            await fetch("/api/toggle", { method: "POST" });
-            fetchStatus();
-        }
+    // 센서
+    const latest = data.latest;
+    if (data.overloaded) {
+      document.getElementById("sensorArea").innerHTML =
+        '<div class="sensor-warn">⚠️ 센서 연결이 끊겼습니다 (무방비 상태에서 과부하 발생)</div>';
+    } else if (latest) {
+      document.getElementById("sensorArea").innerHTML = `
+        <div class="sensor-grid">
+          <div class="sensor-item"><div class="ico">🌡️</div><div class="val">${latest.temperature}</div><div class="label">온도 (°C)</div></div>
+          <div class="sensor-item"><div class="ico">💧</div><div class="val">${latest.humidity}</div><div class="label">습도 (%)</div></div>
+          <div class="sensor-item"><div class="ico">🌱</div><div class="val">${latest.soil_moisture}</div><div class="label">토양수분</div></div>
+          <div class="sensor-item"><div class="ico">☀️</div><div class="val">${latest.light}</div><div class="label">조도</div></div>
+        </div>`;
+    }
 
-        fetchStatus();
-        setInterval(fetchStatus, 1000);
-    </script>
+    // 이벤트
+    const eventsDiv = document.getElementById("events");
+    if (data.events && data.events.length > 0) {
+      eventsDiv.innerHTML = data.events.map(e => `
+        <div class="event-row">
+          <span class="event-badge ${e.kind}">${e.kind}</span>
+          <span class="event-ts">${e.ts}</span>
+          <span class="event-detail">${e.detail}</span>
+        </div>`).join("");
+    } else {
+      eventsDiv.innerHTML = '<div class="empty">아직 기록된 이벤트가 없습니다.</div>';
+    }
+  }
+
+  async function toggleProtection() {
+    await fetch("/api/toggle", { method: "POST" });
+    fetchStatus();
+  }
+
+  fetchStatus();
+  setInterval(fetchStatus, 1000);
+</script>
+
 </body>
 </html>
