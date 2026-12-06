@@ -49,6 +49,12 @@ class WebServer:
         outer = self  # Handler 클래스 안에서 이 WebServer 객체를 쓰기 위해 이름을 따로 잡아둠
 
         class Handler(BaseHTTPRequestHandler):
+            def address_string(self):
+                # 기본 동작은 클라이언트 IP를 역방향 DNS로 호스트명 변환하려고 시도하는데,
+                # 네트워크에 해당 레코드가 없으면 매 요청마다 몇 초씩 지연된다.
+                # 로그용 호스트명 변환이 굳이 필요 없으므로 IP 그대로 반환해 지연을 없앤다.
+                return self.client_address[0]
+
             def _send_json(self, data, status=200):
                 body = json.dumps(data).encode()
                 self.send_response(status)
